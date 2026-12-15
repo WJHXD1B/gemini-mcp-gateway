@@ -1,0 +1,6 @@
+# Administrator login password for the WebUI
+ADMIN_PASSWORD=change-me-admin-password
+# Pre-shared token used by local clients to register and connect via WebSocket
+CLIENT_TOKEN=gcli_change_me_client_token
+# Secret used to sign WebUI session cookies
+SESSION_SECRET=change_me_random_session_secret_32chars

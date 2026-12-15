@@ -1,0 +1,32 @@
+{
+  "name": "@gemini-mcp/client",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "gemini-mcp": "./dist/gemini-mcp.cjs",
+    "gemini-mcp-client": "./dist/gemini-mcp.cjs"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && npm run build:bundle",
+    "build:bundle": "esbuild src/index.ts --bundle --platform=node --target=node22 --format=cjs --external:bufferutil --external:utf-8-validate --outfile=dist/gemini-mcp.cjs && chmod +x dist/gemini-mcp.cjs",
+    "build:binary": "node scripts/build-binary.mjs",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/gemini-mcp.cjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@gemini-mcp/shared": "*",
+    "diff": "^7.0.0",
+    "ws": "^8.18.1"
+  },
+  "devDependencies": {
+    "@types/diff": "^7.0.2",
+    "@types/node": "^22.13.10",
+    "@types/ws": "^8.18.0",
+    "esbuild": "^0.25.1",
+    "postject": "^1.0.0-alpha.6",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

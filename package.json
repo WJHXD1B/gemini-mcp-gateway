@@ -1,0 +1,29 @@
+{
+  "name": "gemini-mcp-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "description": "Remote MCP agent harness for Gemini on Cloudflare Workers with a Go local client and web console",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/XTxiaoting14332/gemini-agent-mcp.git"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @gemini-mcp/shared && npm run build -w @gemini-mcp/web && npm run build -w @gemini-mcp/client && npm run build:binary",
+    "build:binary": "cd packages/client-go && CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags='-s -w -X github.com/gemini-mcp/client-go/internal/protocol.ClientVersion=v0.1.8' -o dist/gemini-mcp ./cmd/gemini-mcp",
+    "build:binary-all": "cd packages/client-go && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags='-s -w -X github.com/gemini-mcp/client-go/internal/protocol.ClientVersion=v0.1.8' -o dist/gemini-mcp-linux-amd64 ./cmd/gemini-mcp && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags='-s -w -X github.com/gemini-mcp/client-go/internal/protocol.ClientVersion=v0.1.8' -o dist/gemini-mcp-linux-arm64 ./cmd/gemini-mcp && CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -buildvcs=false -trimpath -ldflags='-s -w -X github.com/gemini-mcp/client-go/internal/protocol.ClientVersion=v0.1.8' -o dist/gemini-mcp-linux-armhf ./cmd/gemini-mcp && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags='-s -w -X github.com/gemini-mcp/client-go/internal/protocol.ClientVersion=v0.1.8' -o dist/gemini-mcp-windows-amd64.exe ./cmd/gemini-mcp",
+    "dev:worker": "npm run dev -w @gemini-mcp/worker",
+    "dev:web": "npm run dev -w @gemini-mcp/web",
+    "dev:client": "npm run dev -w @gemini-mcp/client",
+    "start:server": "wrangler dev --local --ip 0.0.0.0 --port 8787 --persist-to ./data --show-interactive-dev-session=false --live-reload=false",
+    "deploy": "npm run build -w @gemini-mcp/shared && npm run build -w @gemini-mcp/web && npm run deploy -w @gemini-mcp/worker",
+    "typecheck": "npm run typecheck -w @gemini-mcp/shared && npm run typecheck -w @gemini-mcp/worker && npm run typecheck -w @gemini-mcp/client && npm run typecheck -w @gemini-mcp/web",
+    "test": "node scripts/e2e-test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

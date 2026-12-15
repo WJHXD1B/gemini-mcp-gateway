@@ -1,0 +1,6 @@
+# Copy this file to .dev.vars for local wrangler dev
+# In production, set these using: npx wrangler secret put <KEY>
+ADMIN_PASSWORD=change-me-admin-password
+GATEWAY_TOKEN=gmcp_dev_gateway_token_replace_me
+CLIENT_TOKEN=gcli_dev_client_token_replace_me
+SESSION_SECRET=dev_session_secret_replace_me_32chars

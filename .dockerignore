@@ -1,0 +1,13 @@
+node_modules
+.git
+.wrangler
+dist
+data
+.dev.vars
+.prod.secrets.json
+packages/worker/.dev.vars
+packages/worker/.prod.secrets.json
+packages/worker/public
+packages/worker/worker-configuration.d.ts
+packages/client-go/dist
+*.log

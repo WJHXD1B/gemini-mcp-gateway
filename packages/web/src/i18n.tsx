@@ -1,0 +1,441 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+export type Lang = "zh" | "en";
+
+const zhDict = {
+  brandTitle: "Gemini MCP 网关",
+  loadingGateway: "正在加载网关...",
+  signOut: "退出",
+  switchThemeLight: "切换到浅色模式",
+  switchThemeDark: "切换到暗色模式",
+  switchLang: "切换语言",
+
+  // Login
+  loginTitle: "登录网关控制台",
+  loginSubtitle: "输入管理员密码以管理已连接设备、工作区、代码 Diff 与命令策略。",
+  loginNotConfigured: "服务端尚未配置 ADMIN_PASSWORD。请通过 wrangler secret put ADMIN_PASSWORD 或 .dev.vars 进行设置。",
+  adminPasswordLabel: "管理员密码",
+  loginContinue: "登录",
+  loginVerifying: "验证中...",
+  loginFooter: "Cloudflare Workers · Durable Objects WebSocket Hibernation",
+
+  // Header & Nav
+  noDevices: "暂无设备",
+  registeredDevices: "已注册设备",
+  noDevicesConnectedYet: "暂无已连接设备。",
+  removeOfflineDevice: "移除离线设备",
+  modePrefix: "模式: ",
+  tabOverview: "概览",
+  tabDiffs: "Diff",
+  tabCommands: "命令",
+  tabWorkspaces: "工作区",
+  tabSettings: "设置",
+  navSectionSystem: "系统管理",
+  realtimeOnline: "实时在线",
+  deviceOffline: "设备离线",
+  lockSignOut: "锁定退出",
+
+  // Overview
+  onboardingTitle: "尚未接入任何设备",
+  onboardingDescPrefix: "在任意机器上运行客户端二进制程序，服务端将自动分配唯一的设备 ID、独立的",
+  onboardingDescSuffix: "端点以及设备访问密码，并自动保存至 ~/.gemini-mcp/config.json。",
+  runOnWorkstation: "在你的电脑上运行：",
+  revealToken: "显示令牌",
+  hide: "隐藏",
+  reveal: "显示",
+  copy: "复制",
+  copied: "已复制",
+  copyConfig: "复制配置",
+  deviceRelay: "设备连接状态",
+  online: "在线",
+  offline: "离线",
+  connectedPrefix: "连接于 ",
+  lastSeenPrefix: "最近在线 ",
+  hibernationReady: "WebSocket Hibernation 就绪",
+  deviceSettingsLink: "设备设置 →",
+  commandPolicy: "命令执行策略",
+  pendingSuffix: " 条待审批",
+  modeAutoShort: "Auto (风险门控)",
+  modeBypassShort: "Bypass (直接执行)",
+  modeAutoDesc: "安全命令自动执行；中/高风险命令会暂停并提示你在 Gemini 会话中回复“允许”或“拒绝”。",
+  modeBypassDesc: "跳过确认提示，所有工作区命令直接在该设备上执行。",
+  deviceTelemetry: "设备统计",
+  workspacesLabel: "工作区",
+  diffsLabel: "文件 Diff",
+  commandsLabel: "命令记录",
+  dedicatedEndpointTitle: "设备专属 MCP 端点",
+  dedicatedEndpointDescPrefix: "为设备 ",
+  dedicatedEndpointDescSuffix: " 分配的独立 MCP 地址与服务端下发密码。",
+  mcpServerUrlLabel: "MCP 服务器网址（Gemini Web / CLI）",
+  oauthClientIdLabel: "OAuth 客户端 ID",
+  oauthClientSecretLabel: "OAuth 客户端密钥 / 令牌",
+  liveActivity: "实时动态",
+  realtimeWs: "实时 WS",
+  noActivityYet: "该设备暂无动态记录。",
+  taskProgressTitle: "当前任务进度",
+  clearTodoList: "清除清单",
+  todoStatusPending: "待办",
+  todoStatusInProgress: "进行中",
+  todoStatusCompleted: "已完成",
+  todoStatusBlocked: "受阻",
+  todoStepsBadge: "步",
+
+  // Diffs
+  noDiffsTitle: "暂无文件变更",
+  noDiffsDesc: "当 Gemini 通过 write_file、edit_file 或 delete_file 修改文件时，Diff 会实时显示在这里。",
+  fileChanges: "文件变更",
+  tapToInspect: "点击查看详情",
+  backToFileChanges: "返回变更列表",
+  revertChange: "回滚此变更",
+  reverting: "回滚中...",
+  revertedBadge: "已回滚",
+  snapshotExpired: "快照已清理",
+  snapshotLimitHint: "每文件保留最近 5 个可回滚版本（单文件≤256 KB）",
+  revertConfirmWrite: "确定要将此文件恢复为本次变更前的内容吗？该操作会直接覆盖当前磁盘文件。",
+  revertConfirmCreate: "确定要撤销此次新建并删除该文件吗？",
+  revertErrorPrefix: "回滚失败：",
+
+  // Commands
+  filterAll: "全部",
+  filterPending: "待审批",
+  filterFailed: "失败/拒绝",
+  showingPrefix: "当前显示 ",
+  showingMiddle: " / 共 ",
+  showingSuffix: " 条命令",
+  noCommandsTitle: "暂无命令执行记录",
+  noCommandsDesc: "通过 Gemini 执行或等待审批的 Shell 命令会显示在这里。",
+  riskPrefix: "风险: ",
+  reasonLabel: "原因:",
+  denyBtn: "拒绝",
+  allowBtn: "允许执行",
+  policyEvalPrefix: "策略评估:",
+  noOutput: "(无输出)",
+  status_pending_approval: "待审批",
+  status_auto_approved: "自动放行",
+  status_user_approved: "用户允许",
+  status_bypassed: "Bypass 直通",
+  status_rejected: "已拒绝",
+  status_completed: "已完成",
+  status_failed: "执行失败",
+  risk_safe: "安全",
+  risk_moderate: "中等",
+  risk_high: "高危",
+
+  // Workspaces
+  connectDeviceFirstWs: "请先接入一台设备后再管理其本地工作区目录。",
+  addWorkspaceTitle: "添加工作区目录",
+  addWorkspaceDesc: "Gemini 仅能读写和执行位于已启用工作区目录内的文件与命令。",
+  wsNameLabel: "名称",
+  wsNamePlaceholder: "例如 my-app",
+  wsPathLabel: "绝对路径 *",
+  wsPathPlaceholder: "/home/user/workspace/my-app",
+  wsNoteLabel: "备注",
+  wsNotePlaceholder: "前端仓库",
+  wsAdding: "添加中...",
+  wsAddBtn: "添加工作区",
+  registeredWorkspaces: "已注册工作区",
+  wsBoundaryHint: "客户端会严格拦截跨出工作区边界的路径访问",
+  wsEmpty: "尚未注册工作区，请在上方添加项目目录。",
+  wsEnabled: "已启用",
+  wsDisabled: "已禁用",
+  wsVerified: "路径有效",
+  wsNotFound: "客户端未找到该目录",
+  wsVerifyBtn: "校验",
+  wsEnableBtn: "启用",
+  wsDisableBtn: "禁用",
+  wsRemoveTitle: "移除工作区",
+
+  // Agent Skills
+  skillsTitle: "Agent 技能目录",
+  skillsReadOnlyBadge: "只读",
+  skillsDesc: "按需发现本地 SKILL.md 技能索引，模型仅在需要时通过只读工具加载完整指令，与可写工作区严格隔离。",
+  skillsEnabledLabel: "启用 Agent Skills 发现",
+  skillsAutoDiscoverLabel: "自动扫描标准路径（~/.agents/skills、~/.codex/skills、~/.claude/skills、~/.gemini/skills）",
+  skillsCustomPathPlaceholder: "~/.my-skills 或 /path/to/skills",
+  skillsAddPathBtn: "添加目录",
+  skillsRescanBtn: "重新扫描",
+  skillsScanning: "扫描中...",
+  skillsDisabledEmpty: "已关闭。开启后可自动发现本地技能并在对话中按需加载。",
+  skillsNoneFound: "未在已配置路径下发现包含 SKILL.md 的技能目录。",
+  skillsDiscoveredCount: "已发现技能",
+  skillsRemovePathTitle: "移除路径",
+
+  // Settings
+  settingsDevicePolicyTitle: "设备命令策略",
+  settingsDevicePolicyDesc: "控制 Gemini 在此设备上调用 run_command 时的权限审批行为。",
+  settingsModeAutoTitle: "Auto（模型评估 + 规则门控）",
+  settingsModeAutoBody: "模型评估风险等级，且确定性高危规则会兜底升级高危命令。中/高风险命令需由用户在对话中回复“允许”或“拒绝”。",
+  settingsModeBypassTitle: "Bypass（直接执行）",
+  settingsModeBypassBody: "跳过审批确认，所有工作区命令立即在客户端执行，并仍保留完整的审计日志。",
+  activeBadge: "当前",
+  devicePasswordTitle: "设备 MCP 密码",
+  devicePasswordDescSuffix: " 为服务端下发密码，修改后会自动同步到已连接客户端的配置文件。",
+  rotateBtn: "轮换",
+  customDevicePassPlaceholder: "输入自定义设备 MCP 密码（至少 6 位）",
+  setDevicePassBtn: "设置设备密码",
+  deviceHeaderLimitsTitle: "设备请求头与超时配置",
+  customHeaderLabel: "自定义 Gateway 请求头名称",
+  customHeaderHint: "除 Authorization: Bearer 和 X-API-Key 外额外接受的请求头。",
+  commandTimeoutLabel: "命令超时时间（秒）",
+  commandTimeoutHint: "允许范围：5 秒 – 300 秒。",
+  savingBtn: "保存中...",
+  saveDeviceConfigBtn: "保存设备配置",
+  globalClientTokenTitle: "全局客户端接入令牌",
+  globalClientTokenDesc: "供本地客户端守护进程连接并注册新设备时使用。",
+  connectNewDeviceHint: "连接新设备（自动写入 ~/.gemini-mcp/config.json）：",
+  copyCommandBtn: "复制命令",
+  adminPasswordTitle: "WebUI 管理员密码",
+  adminPasswordDesc: "修改此控制台的管理员登录密码。修改后将立即作废旧浏览器会话。",
+  currentPasswordPlaceholder: "当前密码",
+  newPasswordPlaceholder: "新密码（至少 6 位）",
+  confirmPasswordPlaceholder: "确认新密码",
+  updateAdminPasswordBtn: "更新管理员密码",
+
+  // Feedback messages
+  msgModeSwitched: "设备执行模式已切换为 ",
+  msgSettingsSaved: "设备网关配置已保存",
+  msgDevicePassUpdated: "设备 MCP 密码已更新，并已同步至在线客户端。",
+  msgDevicePassRotated: "设备 MCP 密码已轮换，并已推送至在线客户端。",
+  msgClientTokenRotated: "全局客户端接入令牌已轮换，请更新新设备的配置。",
+  msgPasswordMismatch: "两次输入的新密码不一致。",
+  msgAdminPassUpdated: "WebUI 管理员密码已更新。"
+};
+
+const enDict: Record<keyof typeof zhDict, string> = {
+  brandTitle: "Gemini MCP Gateway",
+  loadingGateway: "Loading Gateway...",
+  signOut: "Sign Out",
+  switchThemeLight: "Switch to light mode",
+  switchThemeDark: "Switch to dark mode",
+  switchLang: "Switch language",
+
+  loginTitle: "Sign in to Gateway",
+  loginSubtitle: "Enter your administrator password to manage devices, workspaces, diffs, and command policies.",
+  loginNotConfigured: "ADMIN_PASSWORD is not configured on the Worker. Set it via wrangler secret put ADMIN_PASSWORD or .dev.vars.",
+  adminPasswordLabel: "Admin Password",
+  loginContinue: "Continue",
+  loginVerifying: "Verifying...",
+  loginFooter: "Cloudflare Workers · Durable Objects WebSocket Hibernation",
+
+  noDevices: "No Devices",
+  registeredDevices: "Registered Devices",
+  noDevicesConnectedYet: "No devices connected yet.",
+  removeOfflineDevice: "Remove offline device",
+  modePrefix: "mode: ",
+  tabOverview: "Overview",
+  tabDiffs: "Diffs",
+  tabCommands: "Commands",
+  tabWorkspaces: "Workspaces",
+  tabSettings: "Settings",
+  navSectionSystem: "System",
+  realtimeOnline: "Live Online",
+  deviceOffline: "Device Offline",
+  lockSignOut: "Sign Out",
+
+  onboardingTitle: "No devices connected yet",
+  onboardingDescPrefix: "Start the local client binary on any machine. It will automatically register a unique Device ID, receive an independent",
+  onboardingDescSuffix: "endpoint and server-issued password, and save them to ~/.gemini-mcp/config.json.",
+  runOnWorkstation: "Run on your workstation:",
+  revealToken: "Reveal Token",
+  hide: "Hide",
+  reveal: "Reveal",
+  copy: "Copy",
+  copied: "Copied",
+  copyConfig: "Copy Config",
+  deviceRelay: "Device Relay",
+  online: "Connected",
+  offline: "Offline",
+  connectedPrefix: "Connected ",
+  lastSeenPrefix: "Last seen ",
+  hibernationReady: "WebSocket Hibernation Ready",
+  deviceSettingsLink: "Device Settings →",
+  commandPolicy: "Command Policy",
+  pendingSuffix: " Pending",
+  modeAutoShort: "Auto",
+  modeBypassShort: "Bypass",
+  modeAutoDesc: "Safe commands run automatically. Moderate & high-risk commands pause and prompt you to reply “允许” or “拒绝” in Gemini.",
+  modeBypassDesc: "All commands execute immediately on this device without confirmation prompts.",
+  deviceTelemetry: "Device Telemetry",
+  workspacesLabel: "Workspaces",
+  diffsLabel: "File Diffs",
+  commandsLabel: "Commands",
+  dedicatedEndpointTitle: "Dedicated Device MCP Endpoint",
+  dedicatedEndpointDescPrefix: "Unique MCP URL & server-issued password for ",
+  dedicatedEndpointDescSuffix: ".",
+  mcpServerUrlLabel: "MCP Server URL (Gemini Web / CLI)",
+  oauthClientIdLabel: "OAuth Client ID",
+  oauthClientSecretLabel: "OAuth Client Secret / Token",
+  liveActivity: "Live Activity",
+  realtimeWs: "Real-time WS",
+  noActivityYet: "No activity recorded yet for this device.",
+  taskProgressTitle: "Task Progress",
+  clearTodoList: "Clear",
+  todoStatusPending: "pending",
+  todoStatusInProgress: "in progress",
+  todoStatusCompleted: "done",
+  todoStatusBlocked: "blocked",
+  todoStepsBadge: "steps",
+
+  noDiffsTitle: "No file diffs yet",
+  noDiffsDesc: "Changes created by Gemini via write_file, edit_file, or delete_file will appear here in real time.",
+  fileChanges: "File Changes",
+  tapToInspect: "Tap to inspect",
+  backToFileChanges: "Back to file changes",
+  revertChange: "Revert",
+  reverting: "Reverting...",
+  revertedBadge: "Reverted",
+  snapshotExpired: "Snapshot pruned",
+  snapshotLimitHint: "Keeps last 5 rollback versions/file (≤256 KB)",
+  revertConfirmWrite: "Restore this file to its content before this change? This will overwrite the current file on disk.",
+  revertConfirmCreate: "Undo this file creation and delete the file from disk?",
+  revertErrorPrefix: "Revert failed: ",
+
+  filterAll: "All",
+  filterPending: "Pending Approval",
+  filterFailed: "Failed",
+  showingPrefix: "Showing ",
+  showingMiddle: " of ",
+  showingSuffix: " command records",
+  noCommandsTitle: "No command executions",
+  noCommandsDesc: "Commands executed or awaiting approval from Gemini will appear here.",
+  riskPrefix: "risk: ",
+  reasonLabel: "Reason:",
+  denyBtn: "拒绝",
+  allowBtn: "允许执行",
+  policyEvalPrefix: "Policy evaluation:",
+  noOutput: "(no output)",
+  status_pending_approval: "pending approval",
+  status_auto_approved: "auto approved",
+  status_user_approved: "user approved",
+  status_bypassed: "bypassed",
+  status_rejected: "rejected",
+  status_completed: "completed",
+  status_failed: "failed",
+  risk_safe: "safe",
+  risk_moderate: "moderate",
+  risk_high: "high",
+
+  connectDeviceFirstWs: "Connect a device first to manage its local workspace directories.",
+  addWorkspaceTitle: "Add Workspace Directory",
+  addWorkspaceDesc: "Gemini can only read, edit, and execute commands inside enabled workspace directories on your local client.",
+  wsNameLabel: "Name",
+  wsNamePlaceholder: "e.g. my-app",
+  wsPathLabel: "Absolute Directory Path *",
+  wsPathPlaceholder: "/home/user/workspace/my-app",
+  wsNoteLabel: "Note",
+  wsNotePlaceholder: "Frontend repo",
+  wsAdding: "Adding...",
+  wsAddBtn: "Add Workspace",
+  registeredWorkspaces: "Registered Workspaces",
+  wsBoundaryHint: "Path traversal outside enabled directories is blocked on the client",
+  wsEmpty: "No workspaces registered yet. Add a project directory above.",
+  wsEnabled: "Enabled",
+  wsDisabled: "Disabled",
+  wsVerified: "Verified",
+  wsNotFound: "Not found on client",
+  wsVerifyBtn: "Verify",
+  wsEnableBtn: "Enable",
+  wsDisableBtn: "Disable",
+  wsRemoveTitle: "Remove workspace",
+
+  skillsTitle: "Agent Skills",
+  skillsReadOnlyBadge: "READ-ONLY",
+  skillsDesc: "Discover local SKILL.md definitions and expose a lightweight index for on-demand loading. Isolated from writable workspaces.",
+  skillsEnabledLabel: "Enable Agent Skills discovery",
+  skillsAutoDiscoverLabel: "Auto-scan standard paths (~/.agents/skills, ~/.codex/skills, ~/.claude/skills, ~/.gemini/skills)",
+  skillsCustomPathPlaceholder: "~/.my-skills or /path/to/skills",
+  skillsAddPathBtn: "Add Path",
+  skillsRescanBtn: "Rescan",
+  skillsScanning: "Scanning...",
+  skillsDisabledEmpty: "Disabled. Enable above to let Gemini discover local SKILL.md skills on demand.",
+  skillsNoneFound: "No SKILL.md directories found under configured roots.",
+  skillsDiscoveredCount: "Discovered Skills",
+  skillsRemovePathTitle: "Remove path",
+
+  settingsDevicePolicyTitle: "Device Execution Policy",
+  settingsDevicePolicyDesc: "Control how shell commands invoked by Gemini on this device via run_command are authorized.",
+  settingsModeAutoTitle: "Auto (Risk Gate)",
+  settingsModeAutoBody: "Moderate/high-risk commands pause and prompt you to reply “允许” or “拒绝” in Gemini.",
+  settingsModeBypassTitle: "Bypass",
+  settingsModeBypassBody: "Skips confirmation prompts and executes every workspace command immediately on this device.",
+  activeBadge: "ACTIVE",
+  devicePasswordTitle: "Device MCP Password",
+  devicePasswordDescSuffix: " — server-issued password. Changes automatically sync to the connected local client config file.",
+  rotateBtn: "Rotate",
+  customDevicePassPlaceholder: "Set custom device MCP password (min 6 chars)",
+  setDevicePassBtn: "Set Device Password",
+  deviceHeaderLimitsTitle: "Device Header & Limits",
+  customHeaderLabel: "Custom Gateway Header Name",
+  customHeaderHint: "Accepted alongside Authorization: Bearer and X-API-Key.",
+  commandTimeoutLabel: "Command Timeout (seconds)",
+  commandTimeoutHint: "Allowed range: 5s – 300s.",
+  savingBtn: "Saving...",
+  saveDeviceConfigBtn: "Save Device Config",
+  globalClientTokenTitle: "Global Client Registration Token",
+  globalClientTokenDesc: "Used by local client daemons to connect & register new devices to this gateway.",
+  connectNewDeviceHint: "Connect a new device (auto-writes ~/.gemini-mcp/config.json):",
+  copyCommandBtn: "Copy Command",
+  adminPasswordTitle: "WebUI Admin Password",
+  adminPasswordDesc: "Change the administrator login password for this WebUI. Changing it revokes older browser sessions.",
+  currentPasswordPlaceholder: "Current password",
+  newPasswordPlaceholder: "New password (min 6 chars)",
+  confirmPasswordPlaceholder: "Confirm new password",
+  updateAdminPasswordBtn: "Update Admin Password",
+
+  msgModeSwitched: "Device execution mode switched to ",
+  msgSettingsSaved: "Device gateway settings saved",
+  msgDevicePassUpdated: "Device MCP password updated and synced to connected client.",
+  msgDevicePassRotated: "Device MCP password rotated and pushed to connected client.",
+  msgClientTokenRotated: "Client registration token rotated. Update new devices' config files.",
+  msgPasswordMismatch: "New passwords do not match.",
+  msgAdminPassUpdated: "WebUI admin password updated successfully."
+};
+
+export type Dict = typeof zhDict;
+
+interface I18nContextValue {
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  toggleLang: () => void;
+  t: Dict;
+}
+
+const I18nContext = createContext<I18nContextValue | null>(null);
+
+function getInitialLang(): Lang {
+  if (typeof window === "undefined") {
+    return "zh";
+  }
+  const saved = localStorage.getItem("gmcp_lang");
+  if (saved === "zh" || saved === "en") {
+    return saved;
+  }
+  return navigator.language?.toLowerCase().startsWith("zh") ? "zh" : "en";
+}
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(getInitialLang);
+
+  useEffect(() => {
+    localStorage.setItem("gmcp_lang", lang);
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  }, [lang]);
+
+  const setLang = (next: Lang) => setLangState(next);
+  const toggleLang = () => setLangState((prev) => (prev === "zh" ? "en" : "zh"));
+  const t = lang === "zh" ? zhDict : enDict;
+
+  return (
+    <I18nContext.Provider value={{ lang, setLang, toggleLang, t }}>
+      {children}
+    </I18nContext.Provider>
+  );
+}
+
+export function useI18n(): I18nContextValue {
+  const ctx = useContext(I18nContext);
+  if (!ctx) {
+    throw new Error("useI18n must be used within I18nProvider");
+  }
+  return ctx;
+}
